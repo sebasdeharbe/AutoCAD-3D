@@ -15,13 +15,14 @@ D_CUP, R_CUP, ALTO_TOTAL = 43.4, 8.0, 28.3     # R_CUP estimado de las fotos
 D_CAV, P_CAV, R_CAV = 38.0, 22.6, 5.5          # R_CAV estimado
 D_RES, D_RES_SUP, H_RES = 17.1, 14.5, 2.8      # resalte; D_RES_SUP estimado
 D_ARO, ANCHO_ARO, H_ARO = 53.1, 2.0, 0.7       # ANCHO_ARO estimado
+CORTE_ARO = 62.0                       # grados sin aro frente a la saliente (estimado de la foto)
 # --- Saliente lateral
 SAL, ALTO_SAL, ANCHO_SAL, Z_SAL = 3.8, 5.0, 15.8, 16.8   # Z_SAL estimado
 # --- Agujeros y barra
 D_LAT, Z_LAT, P_LAT = 10.8, 16.4, 31.5
 D_TOR, D_FRES, P_FRES = 4.0, 8.5, 3.7          # P_FRES medido
 ANCHO_BARRA = 14.5
-MACIZA = True                          # True: cupula rellena; False: con cavidad y barra
+MACIZA = os.environ.get("MACIZA", "1") == "1"                         # True: cupula rellena; False: con cavidad y barra
 NOMBRE = "engranaje_macizo" if MACIZA else "engranaje"
 
 Z_CUP = ALTO_TOTAL - H_RES             # techo de la cupula
@@ -118,8 +119,13 @@ rc, ri = D_CUP / 2, D_CAV / 2
 pieza = extrude(perfil_engranaje(), ANCHO)
 
 ro = D_ARO / 2
-union(pieza, revolve([(ro - ANCHO_ARO, ANCHO - 0.1), (ro, ANCHO - 0.1),
-                      (ro, ANCHO + H_ARO), (ro - ANCHO_ARO, ANCHO + H_ARO)]))
+aro = revolve([(ro - ANCHO_ARO, ANCHO - 0.1), (ro, ANCHO - 0.1),
+               (ro, ANCHO + H_ARO), (ro - ANCHO_ARO, ANCHO + H_ARO)])
+semi = math.radians(CORTE_ARO / 2)
+cuna = extrude([(0, 0), (-40 * math.cos(semi), -40 * math.sin(semi)),
+                (-40 * math.cos(semi), 40 * math.sin(semi))], ANCHO + H_ARO + 1)
+resta(aro, cuna)                       # el aro se interrumpe del lado de la saliente (-X)
+union(pieza, aro)
 union(pieza, revolve([(0, 0), (rc, 0), (rc, Z_CUP - R_CUP), (rc - R_CUP, Z_CUP), (0, Z_CUP)],
                      [(2, q)]))
 union(pieza, revolve([(0, Z_CUP - 0.2), (D_RES / 2, Z_CUP - 0.2), (D_RES / 2, Z_CUP),
