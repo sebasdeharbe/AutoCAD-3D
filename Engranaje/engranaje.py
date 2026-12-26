@@ -17,7 +17,8 @@ D_RES, D_RES_SUP, H_RES = 17.1, 14.5, 2.8      # resalte; D_RES_SUP estimado
 D_ARO, ANCHO_ARO, H_ARO = 53.1, 2.0, 0.7       # ANCHO_ARO estimado
 CORTE_ARO = 62.0                       # grados sin aro frente a la saliente (estimado de la foto)
 # --- Saliente lateral
-SAL, ALTO_SAL, ANCHO_SAL, Z_SAL = 3.8, 5.0, 15.8, 16.8   # Z_SAL estimado
+SAL, ALTO_SAL, ANCHO_SAL = 2.5, 4.5, 15.8
+Z_SAL = ANCHO + 7.8 + ALTO_SAL / 2     # arranca a 7,8 de la base de la cupula (cara del engranaje)
 # --- Agujeros y barra
 D_LAT, Z_LAT, P_LAT = 10.8, 16.4, 31.5
 D_TOR, D_FRES, P_FRES = 4.0, 8.5, 3.7          # P_FRES medido
@@ -53,28 +54,28 @@ ms = com(lambda: doc.ModelSpace)
 
 
 def region(pts, bulges=()):
-    pl = com(ms.AddLightWeightPolyline, R8([c for p in pts for c in p]))
+    pl = com(lambda: ms.AddLightWeightPolyline(R8([c for p in pts for c in p])))
     pl.Closed = True
     for i, b in bulges:
-        com(pl.SetBulge, i, float(b))
+        com(lambda: pl.SetBulge(i, float(b)))
     reg = com(ms.AddRegion, OBJ([pl]))[0]
-    com(pl.Delete)
+    com(lambda: pl.Delete())
     return reg
 
 
 def extrude(pts, h, bulges=()):
     reg = region(pts, bulges)
-    s = com(ms.AddExtrudedSolid, reg, float(h), 0.0)
-    com(reg.Delete)
+    s = com(lambda: ms.AddExtrudedSolid(reg, float(h), 0.0))
+    com(lambda: reg.Delete())
     return s
 
 
 def revolve(pts, bulges=()):
     """Perfil (radio, z) girado alrededor del eje Z."""
     reg = region(pts, bulges)
-    s = com(ms.AddRevolvedSolid, reg, R8((0, 0, 0)), R8((0, 1, 0)), 2 * math.pi)
-    com(reg.Delete)
-    com(s.Rotate3D, R8((0, 0, 0)), R8((1, 0, 0)), math.pi / 2)   # Y -> Z
+    s = com(lambda: ms.AddRevolvedSolid(reg, R8((0, 0, 0)), R8((0, 1, 0)), 2 * math.pi))
+    com(lambda: reg.Delete())
+    com(lambda: s.Rotate3D(R8((0, 0, 0)), R8((1, 0, 0)), math.pi / 2))   # Y -> Z
     return s
 
 
@@ -83,11 +84,11 @@ def cyl(r, z0, z1):
 
 
 def union(a, b):
-    com(a.Boolean, 0, b)
+    com(lambda: a.Boolean(0, b))
 
 
 def resta(a, b):
-    com(a.Boolean, 2, b)
+    com(lambda: a.Boolean(2, b))
 
 
 def perfil_engranaje():
@@ -132,12 +133,11 @@ union(pieza, revolve([(0, Z_CUP - 0.2), (D_RES / 2, Z_CUP - 0.2), (D_RES / 2, Z_
                       (D_RES_SUP / 2, ALTO_TOTAL), (0, ALTO_TOTAL)]))
 
 # saliente (lado -X), con bordes redondeados
-x1, z0, z1, f = rc + SAL, Z_SAL - ALTO_SAL / 2, Z_SAL + ALTO_SAL / 2, 2.0
-sal = extrude([(rc - 3, z0), (x1 - f, z0), (x1, z0 + f), (x1, z1 - f), (x1 - f, z1), (rc - 3, z1)],
-              ANCHO_SAL, [(1, q), (3, q)])
-com(sal.Rotate3D, R8((0, 0, 0)), R8((1, 0, 0)), math.pi / 2)
-com(sal.Move, R8((0, 0, 0)), R8((0, ANCHO_SAL / 2, 0)))
-com(sal.Rotate3D, R8((0, 0, 0)), R8((0, 0, 1)), math.pi)
+x1, z0, z1, f = rc + SAL, Z_SAL - ALTO_SAL / 2, Z_SAL + ALTO_SAL / 2, 0.7
+# perfil segun la foto: plana por debajo, punta apenas redondeada y lomo curvo hacia arriba
+sal = revolve([(rc - 3, z0), (x1 - f, z0), (x1, z0 + f), (rc, z1), (rc - 3, z1)],
+              [(1, q), (2, 0.13)])      # anillo concentrico a la cupula...
+com(lambda: sal.Boolean(1, com(ms.AddBox, R8((-rc, 0, Z_SAL)), rc, ANCHO_SAL, ALTO_SAL + 2)))   # ...recortado al ancho
 union(pieza, sal)
 
 x_fin = rc - P_LAT                     # fondo del agujero lateral
@@ -147,16 +147,16 @@ if not MACIZA:
                          [(2, q)]))
 
     # barra: desde la pared del agujero lateral (+X) hasta donde termina el agujero
-    barra = com(ms.AddBox, R8(((x_fin + rc) / 2, 0, P_CAV / 2)), rc - x_fin, ANCHO_BARRA, P_CAV + 0.2)
+    barra = com(lambda: ms.AddBox(R8(((x_fin + rc) / 2, 0, P_CAV / 2)), rc - x_fin, ANCHO_BARRA, P_CAV + 0.2))
     molde = revolve([(0, 0), (ri + 0.2, 0), (ri + 0.2, P_CAV - R_CAV), (ri - R_CAV + 0.2, P_CAV + 0.2),
                      (0, P_CAV + 0.2)], [(2, q)])
-    com(barra.Boolean, 1, molde)           # recortar para que no asome por la cupula
+    com(lambda: barra.Boolean(1, molde))           # recortar para que no asome por la cupula
     union(pieza, barra)
 
 # agujero lateral (eje X)
 lat = cyl(D_LAT / 2, x_fin, rc + 5)    # primero sobre Z y despues acostado
-com(lat.Rotate3D, R8((0, 0, 0)), R8((0, 1, 0)), math.pi / 2)
-com(lat.Move, R8((0, 0, 0)), R8((0, 0, Z_LAT)))
+com(lambda: lat.Rotate3D(R8((0, 0, 0)), R8((0, 1, 0)), math.pi / 2))
+com(lambda: lat.Move(R8((0, 0, 0)), R8((0, 0, Z_LAT))))
 resta(pieza, lat)
 
 # tornillo y fresado
@@ -168,14 +168,14 @@ def exportar_stl(solido, nombre):
     ruta = os.path.join(OUT, nombre + ".stl")
     if os.path.exists(ruta):
         os.remove(ruta)
-    fd = com(doc.GetVariable, "FILEDIA")
-    com(doc.SetVariable, "FILEDIA", 0)
-    com(doc.SendCommand, f'_.STLOUT (handent "{com(lambda: solido.Handle)}")\n\n_Y\n{ruta.replace(chr(92), "/")}\n')
+    fd = com(lambda: doc.GetVariable("FILEDIA"))
+    com(lambda: doc.SetVariable("FILEDIA", 0))
+    com(lambda: doc.SendCommand(f'_.STLOUT (handent "{com(lambda: solido.Handle)}")\n\n_Y\n{ruta.replace(chr(92), "/")}\n'))
     for _ in range(100):
         if os.path.exists(ruta) and com(doc.GetVariable, "CMDACTIVE") == 0:
             break
         time.sleep(0.3)
-    com(doc.SetVariable, "FILEDIA", fd)
+    com(lambda: doc.SetVariable("FILEDIA", fd))
     return ruta
 
 
@@ -221,15 +221,15 @@ def escribir_3mf(tris, ruta):
         z.writestr("3D/3dmodel.model", modelo)
 
 
-com(doc.SetVariable, "FACETRES", 8.0)
+com(lambda: doc.SetVariable("FACETRES", 8.0))
 lo, hi = com(pieza.GetBoundingBox)
 print("caja:", [round(b - a, 2) for a, b in zip(lo, hi)], "volumen mm3:", round(com(lambda: pieza.Volume)))
 
 # corte por el eje, solo para verificar
 copia = com(pieza.Copy)
-com(copia.Boolean, 2, com(ms.AddBox, R8((0, -50, 15)), 100, 100, 60))
+com(lambda: copia.Boolean(2, com(ms.AddBox, R8((0, -50, 15)), 100, 100, 60)))
 corte = exportar_stl(copia, "_corte")
-com(copia.Delete)
+com(lambda: copia.Delete())
 os.remove(corte)
 
 stl = exportar_stl(pieza, NOMBRE)
@@ -239,6 +239,6 @@ vista = com(lambda: doc.ActiveViewport)
 vista.Direction = R8((1, -1, 0.8))
 doc.ActiveViewport = vista
 com(acad.ZoomExtents)
-com(doc.SaveAs, os.path.join(OUT, NOMBRE + ".dwg"))
+com(lambda: doc.SaveAs(os.path.join(OUT, NOMBRE + ".dwg")))
 print("solidos/entidades:", com(lambda: ms.Count))
 print("listo")

@@ -10,4 +10,4 @@ Diámetro 68,1 mm, altura total 28,3 mm. Pieza original en PA6 + 15% GF.
 El script genera la versión maciza; con la variable de entorno `MACIZA=0` genera la hueca.
 
 Algunas cotas son estimadas de las fotos (ver comentarios en el script): radios de la cúpula,
-diámetro superior del resalte, ancho del aro y altura de la saliente.
+diámetro superior del resalte, y ancho del aro.

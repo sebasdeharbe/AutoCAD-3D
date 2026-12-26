@@ -235,8 +235,12 @@ def engranaje32(maciza):
         p.arco((cx, cy), r * s, math.pi + g + math.pi / 2, math.pi - g + math.pi / 2)
     for sg in (1, -1):
         p.linea(V(*pol(24.55, math.pi + sg * g)), V(*pol(26.55, math.pi + sg * g)))
-    xl = -math.sqrt(21.7 ** 2 - 7.9 ** 2)
-    p.poli([V(xl, 7.9), V(-25.5, 7.9), V(-25.5, -7.9), V(xl, -7.9)], cerrar=False)
+    # saliente: concentrica a la cupula, sobresale 2,5
+    xl, xe = -math.sqrt(21.7 ** 2 - 7.9 ** 2), -math.sqrt(24.2 ** 2 - 7.9 ** 2)
+    semi = math.asin(7.9 / 24.2)
+    p.arco((cx, cy), 24.2 * s, math.pi - semi + math.pi / 2, math.pi + semi + math.pi / 2)
+    for sg in (1, -1):
+        p.linea(V(xl, sg * 7.9), V(xe, sg * 7.9))
     for d in (43.4, 17.1, 14.5, 8.5, 4):
         p.circ((cx, cy), d / 2 * s, "FINA" if d == 14.5 else "CONTORNO")
     p.circ((cx, cy), m * Z / 2 * s, "EJE")
@@ -245,7 +249,7 @@ def engranaje32(maciza):
     p.marca_corte((cx, cy), 34.05 * s)
     R = DE / 2 * s
     p.cota((cx - R, cy), (cx + R, cy), (cx, cy + R + 22), pre="Ø", donde=(cx - 30, cy + R + 23.5))
-    p.cota(V(-25.5, 7.9), V(-25.5, -7.9), (cx, cy - R - 8))
+    p.cota(V(xe, 7.9), V(xe, -7.9), (cx, cy - R - 8))
     for d, ang, largo in ((43.4, 140, 80), (17.1, 40, 80), (8.5, 15, 80), (4, -15, 80)):
         a = math.radians(ang)
         izq = math.cos(a) < 0
@@ -280,8 +284,8 @@ def engranaje32(maciza):
     # fresado, agujero lateral y saliente
     p.cota(f((4.25, 24.6)), f((4.25, 28.3)), f((11.5, 24.6)), donde=f((13.5, 30.8)))
     p.llamada(f((16, 11.0)), (xr + 12, oy + 50), f"Ø{n(10.8)} (agujero lateral)")
-    p.llamada(f((-25.5, 16.8)), (xr + 5, oy - 46), "Saliente:")
-    for i, t in enumerate(("sobresale 3,8", "ancho 15,8", "alto 5", "centro a 16,8*")):
+    p.llamada(f((-23.6, 15.2)), (xr + 5, oy - 46), "Saliente:")
+    for i, t in enumerate(("sobresale 2,5", "ancho 15,8", "alto 4,5", "arranca a 7,8")):
         p.texto(t, (xr + 10, oy - 52 - 4.5 * i), 3)
     p.llamada(f((21.7 - 2.4, 24.5)), (xr + 12, oy + 57), "R8*")
     if not maciza:
@@ -306,7 +310,8 @@ def engranaje32(maciza):
              "ENG-32-02" if maciza else "ENG-32-01", "2:1", "ABS (original: PA6 + 15 % GF)")
     p.notas(["Tolerancias generales ISO 2768-m.",
              "* Cota estimada a partir de fotos: verificar sobre la pieza.",
-             "Agujero lateral opuesto (180°) a la saliente."])
+             "Agujero lateral opuesto (180°) a la saliente.",
+             "Saliente: los 7,8 se miden desde la base de la cúpula."])
     return p, os.path.join(AQUI, "Engranaje", "planos", "plano_" + nombre)
 
 
